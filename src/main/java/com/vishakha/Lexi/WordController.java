@@ -3,8 +3,11 @@ package com.vishakha.Lexi;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.PostMapping;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,7 +26,7 @@ public class WordController {
     }
 
     @PostMapping
-    public ResponseEntity<Word> createWord(@RequestParam String word, @RequestParam String meaning) {
+    public ResponseEntity<Word> createWord(@RequestParam @NotBlank @Size(max=50) @Pattern(regexp="\\p{L}+([-' ]\\p{L}+)*" , message="Words may only contain alphabets with a hyphen, an apostrophe, or a space in between") String word, @RequestParam @NotBlank @Size(max=350) String meaning) {
         Optional<Word> createdWord=wordService.createWord(word, meaning);
         if(createdWord.isEmpty()){
             return ResponseEntity.status(HttpStatus.CONFLICT).build();

@@ -15,8 +15,9 @@ public class Word {
     @Id 
     @GeneratedValue(strategy=GenerationType.IDENTITY)
     private int id;
+    @Column(length=350)
     private String meaning;
-    @Column(unique=true)
+    @Column(unique=true,length = 50)
     private String word;
     private LocalDate dueDate=LocalDate.now();
     private int gap=0;

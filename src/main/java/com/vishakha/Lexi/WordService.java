@@ -3,11 +3,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.time.LocalDate;
 
 @Service 
 public class WordService {
+    public static String normalise(String word){
+        word=word.replaceAll("\\s+"," ");
+        return word.strip().toLowerCase(Locale.ROOT);
+    }
     private final WordRepository wordRepository;
     public WordService(WordRepository wordRepository){
         this.wordRepository=wordRepository;
@@ -17,6 +22,7 @@ public class WordService {
     }
 
     public Optional<Word> getWord(String word){
+        word=normalise(word);
         return wordRepository.findByWord(word);
     }
 
@@ -25,8 +31,9 @@ public class WordService {
     }
 
     public Optional<Word> createWord(String word, String meaning){
+        word=normalise(word);
+        meaning=meaning.strip().replaceAll("\\s+", " ");
         if(wordRepository.existsByWord(word)) return Optional.empty();
-
         Word newWord=new Word();
         newWord.setWord(word);
         newWord.setMeaning(meaning);
