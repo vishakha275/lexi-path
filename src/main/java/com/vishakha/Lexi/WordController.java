@@ -13,7 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import java.util.List;
-import java.util.Optional;
+
 
 @RestController 
 @RequestMapping ("/words")
@@ -26,12 +26,9 @@ public class WordController {
     }
 
     @PostMapping
-    public ResponseEntity<Word> createWord(@RequestParam @NotBlank @Size(max=50) @Pattern(regexp="\\p{L}+([-' ]\\p{L}+)*" , message="Words may only contain alphabets with a hyphen, an apostrophe, or a space in between") String word, @RequestParam @NotBlank @Size(max=350) String meaning) {
-        Optional<Word> createdWord=wordService.createWord(word, meaning);
-        if(createdWord.isEmpty()){
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
-        }
-        return ResponseEntity.status(HttpStatus.CREATED).body(createdWord.get());
+    public ResponseEntity<Word> createWord(@RequestParam @NotBlank(message = "Words must not be blank") @Size(max=50, message="Words cannot exceed 50 characters") @Pattern(regexp="\\p{L}+([-' ]\\p{L}+)*" , message="Words may only contain alphabets with a hyphen, an apostrophe, or a space in between") String word, @RequestParam @NotBlank(message = "Meanings must not be blank") @Size(max=350, message = "Meanings must be within 350 characters") String meaning) {
+        Word createdWord=wordService.createWord(word, meaning);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdWord);
     }
     @PostMapping("/{id}/review")
     public ResponseEntity<Word> reviewWord(@PathVariable int id, @RequestParam boolean remembered){

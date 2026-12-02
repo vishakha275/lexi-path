@@ -1,4 +1,6 @@
 package com.vishakha.Lexi;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -9,11 +11,15 @@ import java.time.LocalDate;
 
 @Service 
 public class WordService {
+    public static final Logger log=LoggerFactory.getLogger(WordService.class);
+
     public static String normalise(String word){
         word=word.replaceAll("\\s+"," ");
         return word.strip().toLowerCase(Locale.ROOT);
     }
+
     private final WordRepository wordRepository;
+
     public WordService(WordRepository wordRepository){
         this.wordRepository=wordRepository;
     }
@@ -30,14 +36,21 @@ public class WordService {
         return wordRepository.findByDueDateLessThanEqual(LocalDate.now());
     }
 
-    public Optional<Word> createWord(String word, String meaning){
+    public Word createWord(String word, String meaning){
         word=normalise(word);
+        log.debug("Normalised version: {}",word);
         meaning=meaning.strip().replaceAll("\\s+", " ");
-        if(wordRepository.existsByWord(word)) return Optional.empty();
+        if(wordRepository.existsByWord(word)){
+            log.info("Duplicate word rejected: {}",word);
+            throw new DuplicateWordException(word);
+        }
+
         Word newWord=new Word();
         newWord.setWord(word);
         newWord.setMeaning(meaning);
-        return Optional.of(wordRepository.save(newWord));
+        Word saved=wordRepository.save(newWord);
+        log.info("Created a new word {} with id {}", saved.getWord(), saved.getId());
+        return(saved);
     }
 
     @Transactional 
