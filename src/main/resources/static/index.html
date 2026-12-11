@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LexiPath</title>
+  <style>
+    [hidden] { display: none !important; }
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 480px;
+      margin: 3rem auto;
+      background-color: rgb(213, 183, 187);
+      color: rgb(184, 34, 59);
+      padding: 0 1rem;
+    }
+    #meaning { font-size: 1.25rem; min-height: 3rem; color: rgb(184, 34, 59);}
+    input, button { font-size: 1rem; padding: 0.5rem; }
+    #message { margin-top: 1rem; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>LexiPath</h1>
+
+    <p id="meaning">Loading...</p>
+    <input id="guess" type="text" placeholder="Type the word" autocomplete="off">
+    <button id="check">Check</button>
+    <button id="next" hidden>Next</button>
+    <p id="message"></p>
+  </main>
+
+  <script>
+    // The word currently on screen (an object with id, word, meaning, ...)
+    let current = null;
+
+    // Grab the page elements we need to change
+    const meaningEl = document.getElementById("meaning");
+    const guessEl = document.getElementById("guess");
+    const checkBtn = document.getElementById("check");
+    const nextBtn = document.getElementById("next");
+    const messageEl = document.getElementById("message");
+
+    // Same rule the service uses before saving a word
+    function normalise(text) {
+      return text.trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    async function loadNext() {
+      messageEl.textContent = "";
+      guessEl.value = "";
+      nextBtn.hidden = true;
+
+      const response = await fetch("/words/next");
+
+      if (response.status === 404) {
+        current = null;
+        meaningEl.textContent = "All done for today!";
+        guessEl.hidden = true;
+        checkBtn.hidden = true;
+        return;
+      }
+      if (!response.ok) {
+        messageEl.textContent = "Something went wrong. Please try again.";
+        return;
+      }
+
+      current = await response.json();
+      meaningEl.textContent = current.meaning;
+      guessEl.hidden = false;
+      checkBtn.hidden = false;
+      guessEl.disabled = false;
+      checkBtn.disabled = false;
+      guessEl.focus();
+    }
+
+    async function checkGuess() {
+      if (current === null) return;
+      if (guessEl.value.trim() === "") {
+        messageEl.textContent = "Type a guess first.";
+        return;
+      }
+
+      const correct = normalise(guessEl.value) === normalise(current.word);
+
+      const response = await fetch(
+        `/words/${current.id}/review?remembered=${correct}`,
+        { method: "POST" }
+      );
+      if (!response.ok) {
+        messageEl.textContent = "Could not save your answer. Please try again.";
+        return;
+      }
+
+      messageEl.textContent = correct
+        ? "Correct!"
+        : `Incorrect. The word was "${current.word}".`;
+
+      guessEl.disabled = true;
+      checkBtn.disabled = true;
+      nextBtn.hidden = false;
+      nextBtn.focus();
+    }
+
+    checkBtn.addEventListener("click", checkGuess);
+    nextBtn.addEventListener("click", loadNext);
+    guessEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !checkBtn.disabled) checkGuess();
+    });
+
+    loadNext();
+  </script>
+</body>
+</html>
