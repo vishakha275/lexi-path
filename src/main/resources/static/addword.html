@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LexiPath - Add a word</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 480px;
+      margin: 3rem auto;
+      padding: 0 1rem;
+    }
+    label { display: block; margin-top: 1rem; font-weight: bold; }
+    input, textarea, button { font-size: 1rem; padding: 0.5rem; width: 100%; box-sizing: border-box; }
+    button { width: auto; margin-top: 1rem; }
+    .error { color: #b00020; min-height: 1.2rem; font-size: 0.9rem; }
+    #message { margin-top: 1rem; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Add a word</h1>
+
+    <form id="add-form">
+      <label for="word">Word</label>
+      <input id="word" type="text" autocomplete="off">
+      <div class="error" id="word-error"></div>
+
+      <label for="meaning">Meaning</label>
+      <textarea id="meaning" rows="3"></textarea>
+      <div class="error" id="meaning-error"></div>
+
+      <button type="submit">Add word</button>
+    </form>
+
+    <p id="message"></p>
+    <p><a href="/">Back to review</a></p>
+  </main>
+
+  <script>
+    const form = document.getElementById("add-form");
+    const wordEl = document.getElementById("word");
+    const meaningEl = document.getElementById("meaning");
+    const messageEl = document.getElementById("message");
+
+    function clearErrors() {
+      messageEl.textContent = "";
+      document.getElementById("word-error").textContent = "";
+      document.getElementById("meaning-error").textContent = "";
+    }
+
+    function showError(field, message) {
+      const target = document.getElementById(`${field}-error`);
+      if (target === null) {
+        // Not a field we have a box for (for example "unknown")
+        messageEl.textContent = message;
+        return;
+      }
+      const line = document.createElement("div");
+      line.textContent = message;
+      target.appendChild(line);
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearErrors();
+
+      const params = new URLSearchParams({
+        word: wordEl.value.trim(),
+        meaning: meaningEl.value.trim()
+      });
+
+      let response;
+      try {
+        response = await fetch(`/words?${params}`, { method: "POST" });
+      } catch (error) {
+        messageEl.textContent = "Could not reach the server.";
+        return;
+      }
+
+      if (response.status === 201) {
+        const saved = await response.json();
+        messageEl.textContent = `Added "${saved.word}".`;
+        form.reset();
+        wordEl.focus();
+        return;
+      }
+
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (error) {
+        // The body was not JSON
+      }
+
+      if (data !== null && Array.isArray(data.errors)) {
+        for (const error of data.errors) {
+          showError(error.field, error.message);
+        }
+      } else {
+        messageEl.textContent = "Something went wrong. Please try again.";
+      }
+    });
+  </script>
+</body>
+</html>
